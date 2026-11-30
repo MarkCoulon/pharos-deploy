@@ -1,0 +1,50 @@
+name: Pharos deploy
+description: Build your app on this runner, push the image to Pharos with short-lived credentials and let Pharos deploy it.
+inputs:
+  app:
+    description: The app name shown in the Pharos dashboard.
+    required: true
+  server:
+    description: The address of your Pharos dashboard. Also the audience of the GitHub token.
+    required: true
+  bind-code:
+    description: One-time connection code from the dashboard. Private repositories only, first run only.
+    required: false
+    default: ""
+  context:
+    description: Folder to build, relative to the repository root.
+    required: false
+    default: "."
+  dockerfile:
+    description: Path of your own Dockerfile inside the context. Leave empty to use or generate Dockerfile.
+    required: false
+    default: ""
+outputs:
+  build-id:
+    description: The Pharos build id.
+    value: ${{ steps.deploy.outputs.build-id }}
+  digest:
+    description: The pushed image digest.
+    value: ${{ steps.deploy.outputs.digest }}
+  status:
+    description: released or held.
+    value: ${{ steps.deploy.outputs.status }}
+  build-url:
+    description: The build page on the dashboard.
+    value: ${{ steps.deploy.outputs.build-url }}
+runs:
+  using: composite
+  steps:
+    - id: deploy
+      shell: bash
+      run: |
+        python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { echo "::error title=Pharos::This action needs Python 3.12 or newer on the runner (use runs-on: ubuntu-latest)"; exit 1; }
+        python3 -P "$GITHUB_ACTION_PATH/ci_client.py"
+      env:
+        INPUT_APP: ${{ inputs.app }}
+        INPUT_SERVER: ${{ inputs.server }}
+        INPUT_BIND_CODE: ${{ inputs.bind-code }}
+        INPUT_CONTEXT: ${{ inputs.context }}
+        INPUT_DOCKERFILE: ${{ inputs.dockerfile }}
+        ACTION_REF: ${{ github.action_ref }}
+        RUNNER_ARCH: ${{ runner.arch }}
