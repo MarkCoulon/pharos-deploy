@@ -212,7 +212,7 @@ class Client:
 
     def _run_generator(self, write: bool = True) -> dict:
         """Run the shared generator in a separate Python and return its one JSON line; a crash or garbled output gives a report that is not ok."""
-        shared = str(Path(__file__).resolve().parent.parent / "shared")
+        shared = str(Path(__file__).resolve().parent / "shared")
         environment = dict(os.environ, PYTHONPATH=shared + os.pathsep + os.environ.get("PYTHONPATH", ""))
         command = [sys.executable, "-P", "-m", "pharos_gen", "generate", str(self.settings.context), *(["--write"] if write else [])]
         code, output = self.run(command, None, environment)
